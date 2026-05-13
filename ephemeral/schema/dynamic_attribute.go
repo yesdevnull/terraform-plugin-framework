@@ -4,11 +4,14 @@
 package schema
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema/fwxschema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -16,8 +19,10 @@ import (
 
 // Ensure the implementation satisifies the desired interfaces.
 var (
-	_ Attribute                                = DynamicAttribute{}
-	_ fwxschema.AttributeWithDynamicValidators = DynamicAttribute{}
+	_ Attribute                                    = DynamicAttribute{}
+	_ fwschema.AttributeWithValidateImplementation = DynamicAttribute{}
+	_ fwschema.AttributeWithDynamicDefaultValue    = DynamicAttribute{}
+	_ fwxschema.AttributeWithDynamicValidators     = DynamicAttribute{}
 )
 
 // DynamicAttribute represents a schema attribute that is a dynamic, rather
@@ -119,12 +124,21 @@ type DynamicAttribute struct {
 	// xattr.TypeWithValidate interface, the validators defined in this field
 	// are run in addition to the validation defined by the type.
 	Validators []validator.Dynamic
+
+	// Default defines a default value for the attribute if the configuration
+	// value is null. The attribute must be Computed when using a default.
+	Default defaults.Dynamic
 }
 
 // ApplyTerraform5AttributePathStep always returns an error as it is not
 // possible to step further into a DynamicAttribute.
 func (a DynamicAttribute) ApplyTerraform5AttributePathStep(step tftypes.AttributePathStep) (interface{}, error) {
 	return a.GetType().ApplyTerraform5AttributePathStep(step)
+}
+
+// DynamicDefaultValue returns the Default field value.
+func (a DynamicAttribute) DynamicDefaultValue() defaults.Dynamic {
+	return a.Default
 }
 
 // Equal returns true if the given Attribute is a DynamicAttribute
@@ -202,4 +216,14 @@ func (a DynamicAttribute) IsRequiredForImport() bool {
 // for managed resource identity schema attributes.
 func (a DynamicAttribute) IsOptionalForImport() bool {
 	return false
+}
+
+// ValidateImplementation contains logic for validating the
+// provider-defined implementation of the attribute to prevent unexpected
+// errors or panics. This logic runs during the GetProviderSchema RPC and
+// should never include false positives.
+func (a DynamicAttribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
+	if !a.IsComputed() && a.DynamicDefaultValue() != nil {
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
+	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
+	"github.com/hashicorp/terraform-plugin-framework/internal/fwschemadata"
 	"github.com/hashicorp/terraform-plugin-framework/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/internal/privatestate"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -95,6 +96,30 @@ func (s *Server) OpenEphemeralResource(ctx context.Context, req *OpenEphemeralRe
 	if req.Config != nil {
 		openReq.Config = *req.Config
 		openResp.Result.Raw = req.Config.Raw.Copy()
+
+		// Set Defaults.
+		//
+		// Traverse the schema, identifying any attributes which are null in the
+		// configuration, and if the attribute has a default value specified by
+		// the `Default` field on the attribute then the default value is
+		// assigned to the result before the provider-defined Open is invoked.
+		if !openResp.Result.Raw.IsNull() {
+			data := fwschemadata.Data{
+				Description:    fwschemadata.DataDescriptionEphemeralResultData,
+				Schema:         openResp.Result.Schema,
+				TerraformValue: openResp.Result.Raw,
+			}
+
+			diags := data.TransformDefaults(ctx, req.Config.Raw)
+
+			resp.Diagnostics.Append(diags...)
+
+			if resp.Diagnostics.HasError() {
+				return
+			}
+
+			openResp.Result.Raw = data.TerraformValue
+		}
 	}
 
 	logging.FrameworkTrace(ctx, "Calling provider defined EphemeralResource Open")

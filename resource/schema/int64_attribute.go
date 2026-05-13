@@ -265,6 +265,6 @@ func (a Int64Attribute) IsOptionalForImport() bool {
 // should never include false positives.
 func (a Int64Attribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
 	if !a.IsComputed() && a.Int64DefaultValue() != nil {
-		resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 	}
 }

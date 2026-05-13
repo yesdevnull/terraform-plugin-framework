@@ -319,7 +319,7 @@ func (a SingleNestedAttribute) ObjectValidators() []validator.Object {
 // should never include false positives.
 func (a SingleNestedAttribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
 	if !a.IsComputed() && a.ObjectDefaultValue() != nil {
-		resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 	}
 
 	if a.IsWriteOnly() && !fwschema.ContainsAllWriteOnlyChildAttributes(a) {
@@ -332,7 +332,7 @@ func (a SingleNestedAttribute) ValidateImplementation(ctx context.Context, req f
 
 	if a.ObjectDefaultValue() != nil {
 		if !a.IsComputed() {
-			resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+			resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 		}
 
 		// Validate Default implementation. This is safe unless the framework

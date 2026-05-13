@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/internal/privatestate"
 	"github.com/hashicorp/terraform-plugin-framework/internal/testing/testprovider"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -355,6 +356,78 @@ func TestServerOpenEphemeralResource(t *testing.T) {
 			},
 			expectedResponse: &fwserver.OpenEphemeralResourceResponse{
 				Result:  testResult,
+				Private: testEmptyPrivate,
+			},
+		},
+		"request-config-default": {
+			server: &fwserver.Server{
+				Provider: &testprovider.Provider{},
+			},
+			request: &fwserver.OpenEphemeralResourceRequest{
+				Config: &tfsdk.Config{
+					Raw: tftypes.NewValue(testType, map[string]tftypes.Value{
+						"test_computed": tftypes.NewValue(tftypes.String, nil),
+						"test_required": tftypes.NewValue(tftypes.String, "test-config-value"),
+					}),
+					Schema: schema.Schema{
+						Attributes: map[string]schema.Attribute{
+							"test_computed": schema.StringAttribute{
+								Computed: true,
+								Default:  stringdefault.StaticString("test-default-value"),
+							},
+							"test_required": schema.StringAttribute{
+								Required: true,
+							},
+						},
+					},
+				},
+				EphemeralResourceSchema: schema.Schema{
+					Attributes: map[string]schema.Attribute{
+						"test_computed": schema.StringAttribute{
+							Computed: true,
+							Default:  stringdefault.StaticString("test-default-value"),
+						},
+						"test_required": schema.StringAttribute{
+							Required: true,
+						},
+					},
+				},
+				EphemeralResource: &testprovider.EphemeralResource{
+					OpenMethod: func(ctx context.Context, req ephemeral.OpenRequest, resp *ephemeral.OpenResponse) {
+						var data struct {
+							TestComputed types.String `tfsdk:"test_computed"`
+							TestRequired types.String `tfsdk:"test_required"`
+						}
+
+						resp.Diagnostics.Append(resp.Result.Get(ctx, &data)...)
+
+						if data.TestComputed.ValueString() != "test-default-value" {
+							resp.Diagnostics.AddError(
+								"unexpected resp.Result default value",
+								fmt.Sprintf("expected %q, got %q", "test-default-value", data.TestComputed.ValueString()),
+							)
+						}
+					},
+				},
+			},
+			expectedResponse: &fwserver.OpenEphemeralResourceResponse{
+				Result: &tfsdk.EphemeralResultData{
+					Raw: tftypes.NewValue(testType, map[string]tftypes.Value{
+						"test_computed": tftypes.NewValue(tftypes.String, "test-default-value"),
+						"test_required": tftypes.NewValue(tftypes.String, "test-config-value"),
+					}),
+					Schema: schema.Schema{
+						Attributes: map[string]schema.Attribute{
+							"test_computed": schema.StringAttribute{
+								Computed: true,
+								Default:  stringdefault.StaticString("test-default-value"),
+							},
+							"test_required": schema.StringAttribute{
+								Required: true,
+							},
+						},
+					},
+				},
 				Private: testEmptyPrivate,
 			},
 		},

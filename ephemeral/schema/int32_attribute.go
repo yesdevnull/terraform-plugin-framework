@@ -4,11 +4,14 @@
 package schema
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema/fwxschema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -16,8 +19,10 @@ import (
 
 // Ensure the implementation satisifies the desired interfaces.
 var (
-	_ Attribute                              = Int32Attribute{}
-	_ fwxschema.AttributeWithInt32Validators = Int32Attribute{}
+	_ Attribute                                    = Int32Attribute{}
+	_ fwschema.AttributeWithValidateImplementation = Int32Attribute{}
+	_ fwschema.AttributeWithInt32DefaultValue      = Int32Attribute{}
+	_ fwxschema.AttributeWithInt32Validators       = Int32Attribute{}
 )
 
 // Int32Attribute represents a schema attribute that is a 32-bit integer.
@@ -121,12 +126,21 @@ type Int32Attribute struct {
 	// xattr.TypeWithValidate interface, the validators defined in this field
 	// are run in addition to the validation defined by the type.
 	Validators []validator.Int32
+
+	// Default defines a default value for the attribute if the configuration
+	// value is null. The attribute must be Computed when using a default.
+	Default defaults.Int32
 }
 
 // ApplyTerraform5AttributePathStep always returns an error as it is not
 // possible to step further into a Int32Attribute.
 func (a Int32Attribute) ApplyTerraform5AttributePathStep(step tftypes.AttributePathStep) (interface{}, error) {
 	return a.GetType().ApplyTerraform5AttributePathStep(step)
+}
+
+// Int32DefaultValue returns the Default field value.
+func (a Int32Attribute) Int32DefaultValue() defaults.Int32 {
+	return a.Default
 }
 
 // Equal returns true if the given Attribute is a Int32Attribute
@@ -204,4 +218,14 @@ func (a Int32Attribute) IsRequiredForImport() bool {
 // for managed resource identity schema attributes.
 func (a Int32Attribute) IsOptionalForImport() bool {
 	return false
+}
+
+// ValidateImplementation contains logic for validating the
+// provider-defined implementation of the attribute to prevent unexpected
+// errors or panics. This logic runs during the GetProviderSchema RPC and
+// should never include false positives.
+func (a Int32Attribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
+	if !a.IsComputed() && a.Int32DefaultValue() != nil {
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
+	}
 }

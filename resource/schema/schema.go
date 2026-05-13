@@ -5,7 +5,6 @@ package schema
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
@@ -197,15 +196,3 @@ func schemaBlocks(blocks map[string]Block) map[string]fwschema.Block {
 	return result
 }
 
-// nonComputedAttributeWithDefaultDiag returns a diagnostic for use when a non-computed
-// attribute is using a default value.
-func nonComputedAttributeWithDefaultDiag(path path.Path) diag.Diagnostic {
-	// The diagnostic path is intentionally omitted as it is invalid in this
-	// context. Diagnostic paths are intended to be mapped to actual data,
-	// while this path information must be synthesized.
-	return diag.NewErrorDiagnostic(
-		"Schema Using Attribute Default For Non-Computed Attribute",
-		fmt.Sprintf("Attribute %q must be computed when using default. ", path.String())+
-			"This is an issue with the provider and should be reported to the provider developers.",
-	)
-}

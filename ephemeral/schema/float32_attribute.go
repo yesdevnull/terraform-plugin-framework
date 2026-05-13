@@ -4,11 +4,14 @@
 package schema
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema/fwxschema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -16,8 +19,10 @@ import (
 
 // Ensure the implementation satisifies the desired interfaces.
 var (
-	_ Attribute                                = Float32Attribute{}
-	_ fwxschema.AttributeWithFloat32Validators = Float32Attribute{}
+	_ Attribute                                    = Float32Attribute{}
+	_ fwschema.AttributeWithValidateImplementation = Float32Attribute{}
+	_ fwschema.AttributeWithFloat32DefaultValue    = Float32Attribute{}
+	_ fwxschema.AttributeWithFloat32Validators     = Float32Attribute{}
 )
 
 // Float32Attribute represents a schema attribute that is a 32-bit floating
@@ -121,12 +126,21 @@ type Float32Attribute struct {
 	// xattr.TypeWithValidate interface, the validators defined in this field
 	// are run in addition to the validation defined by the type.
 	Validators []validator.Float32
+
+	// Default defines a default value for the attribute if the configuration
+	// value is null. The attribute must be Computed when using a default.
+	Default defaults.Float32
 }
 
 // ApplyTerraform5AttributePathStep always returns an error as it is not
 // possible to step further into a Float32Attribute.
 func (a Float32Attribute) ApplyTerraform5AttributePathStep(step tftypes.AttributePathStep) (interface{}, error) {
 	return a.GetType().ApplyTerraform5AttributePathStep(step)
+}
+
+// Float32DefaultValue returns the Default field value.
+func (a Float32Attribute) Float32DefaultValue() defaults.Float32 {
+	return a.Default
 }
 
 // Equal returns true if the given Attribute is a Float32Attribute
@@ -204,4 +218,14 @@ func (a Float32Attribute) IsRequiredForImport() bool {
 // for managed resource identity schema attributes.
 func (a Float32Attribute) IsOptionalForImport() bool {
 	return false
+}
+
+// ValidateImplementation contains logic for validating the
+// provider-defined implementation of the attribute to prevent unexpected
+// errors or panics. This logic runs during the GetProviderSchema RPC and
+// should never include false positives.
+func (a Float32Attribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
+	if !a.IsComputed() && a.Float32DefaultValue() != nil {
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
+	}
 }
