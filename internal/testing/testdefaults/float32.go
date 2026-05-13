@@ -6,7 +6,7 @@ package testdefaults
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
+	"github.com/hashicorp/terraform-plugin-framework/schema/defaults"
 )
 
 var _ defaults.Float32 = Float32{}

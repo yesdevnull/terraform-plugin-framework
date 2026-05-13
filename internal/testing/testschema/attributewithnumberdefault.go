@@ -8,7 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
+	"github.com/hashicorp/terraform-plugin-framework/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -33,7 +33,7 @@ func (a AttributeWithNumberDefaultValue) ApplyTerraform5AttributePathStep(step t
 	return a.GetType().ApplyTerraform5AttributePathStep(step)
 }
 
-// NumberDefaultValue satisfies the fwxschema.AttributeWithNumberDefaultValue interface.
+// NumberDefaultValue satisfies the fwschema.AttributeWithNumberDefaultValue interface.
 func (a AttributeWithNumberDefaultValue) NumberDefaultValue() defaults.Number {
 	return a.Default
 }

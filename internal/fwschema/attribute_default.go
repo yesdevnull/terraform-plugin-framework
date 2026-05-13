@@ -4,7 +4,7 @@
 package fwschema
 
 import (
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
+	"github.com/hashicorp/terraform-plugin-framework/schema/defaults"
 )
 
 // AttributeWithBoolDefaultValue is an optional interface on Attribute which

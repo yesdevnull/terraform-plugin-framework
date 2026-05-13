@@ -8,7 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
+	"github.com/hashicorp/terraform-plugin-framework/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -34,7 +34,7 @@ func (a AttributeWithMapDefaultValue) ApplyTerraform5AttributePathStep(step tfty
 	return a.GetType().ApplyTerraform5AttributePathStep(step)
 }
 
-// MapDefaultValue satisfies the fwschema.AttributeWithInt64DefaultValue interface.
+// MapDefaultValue satisfies the fwschema.AttributeWithMapDefaultValue interface.
 func (a AttributeWithMapDefaultValue) MapDefaultValue() defaults.Map {
 	return a.Default
 }
