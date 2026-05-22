@@ -44,6 +44,39 @@ func (c Config) PathMatches(ctx context.Context, pathExpr path.Expression) (path
 	return c.data().PathMatches(ctx, pathExpr)
 }
 
+// ApplyDefaults returns a copy of the configuration with schema-defined default
+// values applied to any Computed attribute that is null in the configuration.
+//
+// This is an explicit, provider-invoked operation. The framework never mutates
+// Config itself, so the returned Config is the only place defaults appear. This
+// keeps protocol-provided configuration data (Config) distinct from
+// framework-applied default data (the return value), avoiding any ambiguity
+// about the source of a value.
+//
+// Defaults are only ever applied to Computed attributes; the schema's
+// ValidateImplementation rejects a Default on a non-Computed attribute.
+func (c Config) ApplyDefaults(ctx context.Context) (Config, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	// A null configuration has no attributes to walk; return it unchanged.
+	if c.Raw.IsNull() {
+		return c, diags
+	}
+
+	data := fwschemadata.Data{
+		Description:    fwschemadata.DataDescriptionConfiguration,
+		Schema:         c.Schema,
+		TerraformValue: c.Raw.Copy(),
+	}
+
+	diags.Append(data.TransformDefaults(ctx, c.Raw)...)
+
+	return Config{
+		Schema: c.Schema,
+		Raw:    data.TerraformValue,
+	}, diags
+}
+
 func (c Config) data() fwschemadata.Data {
 	return fwschemadata.Data{
 		Description:    fwschemadata.DataDescriptionConfiguration,

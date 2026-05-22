@@ -266,6 +266,6 @@ func (a NumberAttribute) NumberValidators() []validator.Number {
 // should never include false positives.
 func (a NumberAttribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
 	if !a.IsComputed() && a.NumberDefaultValue() != nil {
-		resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 	}
 }

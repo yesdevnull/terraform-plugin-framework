@@ -1,0 +1,8 @@
+kind: ENHANCEMENTS
+body: 'tfsdk: Added `(Config).ApplyDefaults` method, which returns a copy of the
+  configuration with schema-defined default values applied to `Computed` attributes
+  that are null. This enables default value handling in contexts without a plan
+  phase, such as ephemeral resource `Open`, without mutating the original `Config`.'
+time: 2026-05-23T00:00:00Z
+custom:
+  Issue: "1164"

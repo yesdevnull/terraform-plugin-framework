@@ -1,0 +1,7 @@
+kind: FEATURES
+body: 'ephemeral/schema: Added `Default` field support to attribute types, allowing
+  ephemeral resources to define default values for `Computed` attributes. Defaults
+  are surfaced via `(tfsdk.Config).ApplyDefaults` during `Open`.'
+time: 2026-05-13T00:00:00Z
+custom:
+  Issue: "1164"

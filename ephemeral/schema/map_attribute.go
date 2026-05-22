@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwschema/fwxschema"
 	"github.com/hashicorp/terraform-plugin-framework/internal/fwtype"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -21,6 +22,7 @@ import (
 var (
 	_ Attribute                                    = MapAttribute{}
 	_ fwschema.AttributeWithValidateImplementation = MapAttribute{}
+	_ fwschema.AttributeWithMapDefaultValue        = MapAttribute{}
 	_ fwxschema.AttributeWithMapValidators         = MapAttribute{}
 )
 
@@ -140,6 +142,10 @@ type MapAttribute struct {
 	// xattr.TypeWithValidate interface, the validators defined in this field
 	// are run in addition to the validation defined by the type.
 	Validators []validator.Map
+
+	// Default defines a default value for the attribute if the configuration
+	// value is null. The attribute must be Computed when using a default.
+	Default defaults.Map
 }
 
 // ApplyTerraform5AttributePathStep returns the result of stepping into a map
@@ -222,6 +228,11 @@ func (a MapAttribute) IsOptionalForImport() bool {
 	return false
 }
 
+// MapDefaultValue returns the Default field value.
+func (a MapAttribute) MapDefaultValue() defaults.Map {
+	return a.Default
+}
+
 // MapValidators returns the Validators field value.
 func (a MapAttribute) MapValidators() []validator.Map {
 	return a.Validators
@@ -238,5 +249,32 @@ func (a MapAttribute) ValidateImplementation(ctx context.Context, req fwschema.V
 
 	if a.CustomType == nil && fwtype.ContainsCollectionWithDynamic(a.GetType()) {
 		resp.Diagnostics.Append(fwtype.AttributeCollectionWithDynamicTypeDiag(req.Path))
+	}
+
+	if a.MapDefaultValue() != nil {
+		if !a.IsComputed() {
+			resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
+		}
+
+		// Validate Default implementation. This is safe unless the framework
+		// ever allows more dynamic Default implementations at which the
+		// implementation would be required to be validated at runtime.
+		// Reference: https://github.com/hashicorp/terraform-plugin-framework/issues/930
+		defaultReq := defaults.MapRequest{
+			Path: req.Path,
+		}
+		defaultResp := &defaults.MapResponse{}
+
+		a.MapDefaultValue().DefaultMap(ctx, defaultReq, defaultResp)
+
+		resp.Diagnostics.Append(defaultResp.Diagnostics...)
+
+		if defaultResp.Diagnostics.HasError() {
+			return
+		}
+
+		if a.ElementType != nil && !a.ElementType.Equal(defaultResp.PlanValue.ElementType(ctx)) {
+			resp.Diagnostics.Append(fwschema.AttributeDefaultElementTypeMismatchDiag(req.Path, a.ElementType, defaultResp.PlanValue.ElementType(ctx)))
+		}
 	}
 }

@@ -277,7 +277,7 @@ func (a SetAttribute) ValidateImplementation(ctx context.Context, req fwschema.V
 
 	if a.SetDefaultValue() != nil {
 		if !a.IsComputed() {
-			resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+			resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 		}
 
 		// Validate Default implementation. This is safe unless the framework

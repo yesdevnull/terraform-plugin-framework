@@ -45,6 +45,19 @@ func AttributeMissingElementTypeDiag(attributePath path.Path) diag.Diagnostic {
 	)
 }
 
+// NonComputedAttributeWithDefaultDiag returns a diagnostic for use when a
+// non-computed attribute is using a default value.
+func NonComputedAttributeWithDefaultDiag(attributePath path.Path) diag.Diagnostic {
+	// The diagnostic path is intentionally omitted as it is invalid in this
+	// context. Diagnostic paths are intended to be mapped to actual data,
+	// while this path information must be synthesized.
+	return diag.NewErrorDiagnostic(
+		"Schema Using Attribute Default For Non-Computed Attribute",
+		fmt.Sprintf("Attribute %q must be computed when using default. ", attributePath.String())+
+			"This is an issue with the provider and should be reported to the provider developers.",
+	)
+}
+
 func AttributeDefaultElementTypeMismatchDiag(attributePath path.Path, expectedElementType attr.Type, actualElementType attr.Type) diag.Diagnostic {
 	return diag.NewErrorDiagnostic(
 		"Invalid Attribute Implementation",

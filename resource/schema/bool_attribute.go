@@ -262,6 +262,6 @@ func (a BoolAttribute) IsOptionalForImport() bool {
 // should never include false positives.
 func (a BoolAttribute) ValidateImplementation(ctx context.Context, req fwschema.ValidateImplementationRequest, resp *fwschema.ValidateImplementationResponse) {
 	if !a.IsComputed() && a.BoolDefaultValue() != nil {
-		resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+		resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 	}
 }

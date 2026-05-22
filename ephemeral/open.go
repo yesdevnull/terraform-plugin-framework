@@ -29,6 +29,12 @@ type OpenClientCapabilities struct {
 type OpenRequest struct {
 	// Config is the configuration the user supplied for the ephemeral
 	// resource.
+	//
+	// To apply schema-defined default values to Computed attributes that are
+	// null in the configuration, call Config.ApplyDefaults. Ephemeral resources
+	// have no plan phase, so unlike managed resources defaults are not applied
+	// automatically; ApplyDefaults returns a copy of the configuration with
+	// defaults applied, leaving Config itself untouched.
 	Config tfsdk.Config
 
 	// ClientCapabilities defines optionally supported protocol features for the

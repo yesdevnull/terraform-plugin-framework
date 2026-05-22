@@ -289,7 +289,7 @@ func (a ListAttribute) ValidateImplementation(ctx context.Context, req fwschema.
 
 	if a.ListDefaultValue() != nil {
 		if !a.IsComputed() {
-			resp.Diagnostics.Append(nonComputedAttributeWithDefaultDiag(req.Path))
+			resp.Diagnostics.Append(fwschema.NonComputedAttributeWithDefaultDiag(req.Path))
 		}
 
 		// Validate Default implementation. This is safe unless the framework
